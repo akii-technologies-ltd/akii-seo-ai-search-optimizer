@@ -49,10 +49,27 @@ ok "plugin.json + marketplace.json schemas valid"
 
 sect "2. SKILL.md frontmatter"
 shopt -s nullglob
+SKILL_FAIL=0
 for f in skills/*/SKILL.md; do
-  if ! head -20 "$f" | grep -q '^description:'; then fail "$f missing 'description:'"; fi
+  slug="$(basename "$(dirname "$f")")"
+  if ! frontmatter="$(awk '
+    NR == 1 { if ($0 != "---") exit 1; next }
+    $0 == "---" { closed = 1; exit }
+    { print }
+    END { if (!closed) exit 1 }
+  ' "$f")"; then
+    fail "$f missing complete YAML frontmatter"
+    SKILL_FAIL=1
+    continue
+  fi
+  names="$(printf '%s\n' "$frontmatter" | grep '^name:' || true)"
+  if [[ "$names" != "name: $slug" ]]; then fail "$f must declare exactly one 'name: $slug'"; SKILL_FAIL=1; fi
+  if ! printf '%s\n' "$frontmatter" | grep -qE '^description:[[:space:]]*[^[:space:]]'; then
+    fail "$f missing a 'description:' value"
+    SKILL_FAIL=1
+  fi
 done
-[[ $FAILED -eq 0 ]] && ok "all $(ls skills | wc -l | tr -d ' ') skills have description"
+[[ $SKILL_FAIL -eq 0 ]] && ok "all $(ls skills | wc -l | tr -d ' ') skills declare matching names and description fields"
 
 sect "3. Agent frontmatter (canonical: flat agents/<name>.md with name + description)"
 AGENT_FAIL=0
