@@ -51,6 +51,7 @@ A skill is a folder under `skills/` containing a single `SKILL.md` with frontmat
 
 ```markdown
 ---
+name: <skill-folder-name>
 description: <one-paragraph description listing concrete trigger phrases in quotes>
 ---
 
